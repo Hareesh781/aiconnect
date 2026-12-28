@@ -28,7 +28,7 @@ import { addPageTokens } from './pageTokens.ts';
 export type SharedProps = AiModuleProps;
 
 // The properties a page may set before this script defines the element, which the element then takes over.
-const PROPERTIES = ['tools', 'approval', 'renderToolResults'] as const;
+const PROPERTIES = ['tools', 'approval', 'renderToolResults', 'open'] as const;
 
 export abstract class ModuleElement extends HTMLElement {
   #root: Root | null = null;
@@ -84,10 +84,11 @@ export abstract class ModuleElement extends HTMLElement {
 
   connectedCallback(): void {
     // A page that set a property before this script defined the element left it on the element itself.
+    const own = this as Partial<Record<(typeof PROPERTIES)[number], unknown>>;
     for (const name of PROPERTIES) {
       if (Object.hasOwn(this, name)) {
-        const value: unknown = this[name];
-        delete (this as Partial<Record<typeof name, unknown>>)[name];
+        const value = own[name];
+        delete own[name];
         Object.assign(this, { [name]: value });
       }
     }

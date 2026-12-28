@@ -50,8 +50,8 @@ function loadNearScreen(element: HTMLElement, src: string): void {
 // Whatever starts the load, the element's own button takes the stand-in's place once drawn. A press on
 // the stand-in opens the chat once the element is drawn, through its `open` attribute, so the chat opens
 // as from its own button, at its question field. A site that opens the chat itself sets the attribute,
-// often from its own button, and the element opens on its first drawing. A load that fails leaves the
-// stand-in, whose next press tries again.
+// often from its own button, and the element opens on its first drawing. It can call `show()` before the
+// element is defined too. A load that fails leaves the stand-in, whose next press tries again.
 function prepareOverlay(element: HTMLElement, src: string, variant: string): void {
   const standIn: StandIn | null = element.hasAttribute('hide-launcher') ? null : drawStandIn(element, variant);
   const observer = new MutationObserver(() => {
@@ -65,6 +65,8 @@ function prepareOverlay(element: HTMLElement, src: string, variant: string): voi
     standIn?.remove();
   });
   const fetchChat = () => loadElements(src).then(() => drawn);
+  const show = () => element.setAttribute('open', '');
+  (element as HTMLElement & { show?: () => void }).show = show;
   if (element.hasAttribute('open')) {
     fetchChat().catch(report);
     return;
@@ -78,7 +80,7 @@ function prepareOverlay(element: HTMLElement, src: string, variant: string): voi
   }
   standIn.button.addEventListener('click', () => {
     standIn.busy(true);
-    fetchChat().then(() => element.setAttribute('open', ''), (error: Error) => {
+    fetchChat().then(show, (error: Error) => {
       standIn.busy(false);
       report(error);
     });
